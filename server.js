@@ -26,9 +26,10 @@ app.get('/health', async (_request, response) => {
 
 async function start() {
   await sequelize.authenticate();
-  await Product.sync();
-  await Product.count();
-  console.log('PostgreSQL connected. Product model is ready.');
+  // PostgreSQL creates the schema from db/01-schema.sql on first startup.
+  const models = Object.values(sequelize.models);
+  await Promise.all(models.map((model) => model.findOne({ raw: true })));
+  console.log('PostgreSQL connected. Models checked:', models.length);
   const server = app.listen(port, '0.0.0.0', () => {
     console.log('Server is listening on port', port);
   });
