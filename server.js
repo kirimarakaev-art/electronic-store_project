@@ -2,7 +2,10 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
+const openapi = require('./app/docs/openapi');
 const { sequelize, Product } = require('./app/models');
+const crudRoutes = require('./app/routes/crud.routes');
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -11,10 +14,61 @@ app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:8081' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+/**
+ * @openapi
+ * /:
+ *   get:
+ *     tags: [Сервис]
+ *     operationId: getWelcome
+ *     summary: Получить приветствие сервера
+ *     responses:
+ *       '200':
+ *         description: Приветствие.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [message]
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Интернет-магазин электроники
+ */
 app.get('/', (_request, response) => {
   response.json({ message: 'Интернет-магазин электроники' });
 });
 
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [Сервис]
+ *     operationId: getHealth
+ *     summary: Проверить подключение к PostgreSQL
+ *     responses:
+ *       '200':
+ *         description: База данных доступна.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [database]
+ *               properties:
+ *                 database:
+ *                   type: string
+ *                   enum: [ok]
+ *       '503':
+ *         description: База данных недоступна.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [database]
+ *               properties:
+ *                 database:
+ *                   type: string
+ *                   enum: [unavailable]
+ */
 app.get('/health', async (_request, response) => {
   try {
     await Product.count();
@@ -23,6 +77,14 @@ app.get('/health', async (_request, response) => {
     response.status(503).json({ database: 'unavailable' });
   }
 });
+
+app.get('/api-docs/openapi.json', (_request, response) => response.json(openapi));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(null, {
+  customSiteTitle: 'API интернет-магазина электроники',
+  swaggerOptions: { url: '/api-docs/openapi.json', validatorUrl: null },
+}));
+
+app.use('/api', crudRoutes);
 
 async function start() {
   await sequelize.authenticate();

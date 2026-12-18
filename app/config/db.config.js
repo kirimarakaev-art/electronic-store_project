@@ -6,4 +6,5 @@ module.exports = {
   port: Number(process.env.DB_PORT || 5432),
   dialect: 'postgres',
   logging: false,
+  define: { underscored: true },
 };
